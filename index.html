@@ -1,0 +1,1882 @@
+<!DOCTYPE html>
+<html lang="sv" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#030406">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Kronans-EVP // Akustisk Fältinspelare & GPS-Analys</title>
+
+    <!-- Tailwind CSS för modern, responsiv layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Space Grotesk, Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-oled: #030406;
+            --bg-charcoal: rgba(16, 19, 24, 0.90);
+            --border-subtle: rgba(63, 72, 86, 0.42);
+            --amber-glow: rgba(245, 158, 11, 0.35);
+            --emerald-glow: rgba(16, 185, 129, 0.38);
+            --red-glow: rgba(239, 68, 68, 0.45);
+        }
+
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-oled);
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 100% 100%, rgba(16, 185, 129, 0.07) 0%, transparent 45%);
+            color: #e4e4e7;
+            font-family: 'Inter', sans-serif;
+            min-height: 100dvh;
+            padding-bottom: env(safe-area-inset-bottom, 16px);
+            overflow-x: hidden;
+        }
+
+        .font-display {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Taktisk kolgrå glaspanel */
+        .tactical-panel {
+            background: var(--bg-charcoal);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-subtle);
+            box-shadow: 
+                0 14px 36px rgba(0, 0, 0, 0.8),
+                inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+
+        /* OLED-svart oscilloskopskärm med smaragdgrönt djup */
+        .scope-screen {
+            background: linear-gradient(180deg, #020304 0%, #060b09 100%);
+            border: 1px solid rgba(16, 185, 129, 0.28);
+            box-shadow: inset 0 4px 22px rgba(0, 0, 0, 0.98);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .scope-screen::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.26),
+                rgba(0, 0, 0, 0.26) 1px,
+                transparent 1px,
+                transparent 3px
+            );
+            pointer-events: none;
+        }
+
+        /* Taktiska knappar */
+        .tac-btn {
+            background: linear-gradient(180deg, #1d2128 0%, #12151a 100%);
+            border: 1px solid rgba(82, 82, 91, 0.5);
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+            transition: transform 0.08s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+        }
+        .tac-btn:active {
+            transform: scale(0.97);
+        }
+
+        .tac-btn-amber {
+            background: linear-gradient(180deg, rgba(217, 119, 6, 0.36) 0%, rgba(146, 64, 14, 0.22) 100%);
+            border-color: rgba(251, 191, 36, 0.6);
+            color: #fef3c7;
+            box-shadow: 0 0 16px rgba(245, 158, 11, 0.22);
+        }
+
+        .tac-btn-emerald {
+            background: linear-gradient(180deg, rgba(5, 150, 105, 0.34) 0%, rgba(6, 95, 70, 0.22) 100%);
+            border-color: rgba(52, 211, 153, 0.55);
+            color: #d1fae5;
+            box-shadow: 0 0 16px rgba(16, 185, 129, 0.22);
+        }
+
+        /* Inspelningsknapp med pulserande glöd */
+        .rec-btn-idle {
+            background: linear-gradient(145deg, #991b1b 0%, #7f1d1d 100%);
+            border: 2px solid #ef4444;
+            box-shadow: 0 0 24px rgba(239, 68, 68, 0.35), inset 0 2px 4px rgba(255, 255, 255, 0.2);
+        }
+        .rec-btn-active {
+            background: linear-gradient(145deg, #dc2626 0%, #991b1b 100%);
+            border: 2px solid #fca5a5;
+            animation: pulseRec 1.6s infinite;
+        }
+
+        @keyframes pulseRec {
+            0%, 100% { box-shadow: 0 0 18px rgba(239, 68, 68, 0.55); }
+            50% { box-shadow: 0 0 34px rgba(239, 68, 68, 0.9); }
+        }
+
+        /* Anpassade reglage (Sliders) med bärnsten/amber-accent */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 30px;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            background: #090b0e;
+            border-radius: 999px;
+            border: 1px solid #27272a;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 22px;
+            width: 22px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #fbbf24, #d97706);
+            border: 2px solid #fef3c7;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
+            margin-top: -9px;
+        }
+
+        /* Anpassad scrollbar för transkribering och historik */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(9, 11, 14, 0.6);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(82, 82, 91, 0.65);
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center px-3 pt-3 sm:pt-5">
+
+    <!-- Huvudbehållare (Maxbredd anpassad för mobil & surfplatta) -->
+    <div class="w-full max-w-lg flex flex-col gap-3.5 pb-8">
+
+        <!-- TOPPHEADER: Varumärke & Fältstatus (Wake Lock + Flygplansläge) -->
+        <header class="tactical-panel rounded-2xl p-3.5 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <!-- Kronans-EVP Emblematisk Ikon -->
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500/20 to-emerald-500/20 border border-amber-400/45 flex items-center justify-center shadow-inner">
+                        <svg class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l3-9 6 5 6-5 3 9H3z" />
+                            <circle cx="12" cy="5" r="1.2" fill="currentColor" />
+                            <circle cx="6" cy="6.5" r="1" fill="currentColor" />
+                            <circle cx="18" cy="6.5" r="1" fill="currentColor" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="font-display font-bold text-lg tracking-wide text-zinc-100 leading-none">
+                                KRONANS<span class="text-amber-400">-EVP</span>
+                            </h1>
+                            <span class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-amber-950/80 text-amber-300 border border-amber-700/50">GPS v3.0</span>
+                        </div>
+                        <p class="text-[11px] text-zinc-400 mt-0.5">Rå akustisk EVP-inspelare & automatisk platslogg</p>
+                    </div>
+                </div>
+
+                <!-- Tid & Datum -->
+                <div class="text-right font-mono-tech">
+                    <div id="liveClock" class="text-xs font-bold text-zinc-100">00:00:00</div>
+                    <div id="liveDate" class="text-[10px] text-amber-400/90">2026-12-06</div>
+                </div>
+            </div>
+
+            <!-- Fältstatus-rad: Håll skärmen vaken + Flygplansläge-kontroll -->
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-zinc-800/90">
+                <!-- Screen Wake Lock Toggle -->
+                <button id="btnWakeLock" type="button" class="tac-btn rounded-xl py-2 px-2.5 flex items-center justify-between text-left">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span id="wakeDot" class="w-2 h-2 rounded-full bg-zinc-600 shrink-0"></span>
+                        <span class="text-[11px] font-medium text-zinc-300 truncate">Håll skärmen vaken</span>
+                    </div>
+                    <span id="wakeStatusText" class="font-mono-tech text-[10px] text-zinc-500 ml-1">AV</span>
+                </button>
+
+                <!-- Flygplansläge / RF-störningskontroll -->
+                <div id="rfStatusBox" class="bg-black/60 border border-zinc-800/90 rounded-xl py-2 px-2.5 flex items-center justify-between">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span id="rfDot" class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                        <span id="rfLabel" class="text-[11px] font-medium text-zinc-300 truncate">Nätverk aktivt</span>
+                    </div>
+                    <span id="rfBadge" class="font-mono-tech text-[9px] px-1.5 py-0.5 rounded bg-amber-950/70 text-amber-300 border border-amber-700/40 shrink-0">RF-RISK</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- NAVIGERING: INSPELNING vs HISTORIK -->
+        <nav class="grid grid-cols-2 gap-2 tactical-panel p-1.5 rounded-2xl">
+            <button id="tabRecord" type="button" class="py-2.5 px-3 rounded-xl font-display font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-2 bg-amber-500/20 text-amber-300 border border-amber-400/45 shadow-sm transition-all">
+                <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                <span>Fältinspelning</span>
+            </button>
+            <button id="tabHistory" type="button" class="py-2.5 px-3 rounded-xl font-display font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-2 text-zinc-400 hover:text-zinc-200 border border-transparent transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>Historik (<span id="historyCountBadge">0</span>)</span>
+            </button>
+        </nav>
+
+        <!-- =========================================================
+             VY 1: FÄLTINSPELNING (LIVE EVP, AUTOMATISK GPS & TAL-TILL-TEXT)
+             ========================================================= -->
+        <main id="viewRecord" class="flex flex-col gap-3.5">
+
+            <!-- AUTOMATISK PLATS-BADGE / GPS-KORT -->
+            <section class="tactical-panel rounded-2xl p-3.5 border-emerald-500/25 flex flex-col gap-2">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-start gap-2.5 min-w-0">
+                        <div class="w-8 h-8 rounded-xl bg-emerald-950/80 border border-emerald-500/40 flex items-center justify-center shrink-0 mt-0.5">
+                            <svg id="gpsPinIcon" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono-tech text-[10px] font-bold uppercase tracking-wider text-emerald-400">AKTUELL PLATS (AUTO-LOGG)</span>
+                                <span id="gpsAccuracyBadge" class="font-mono-tech text-[9px] px-1.5 py-0.2 rounded bg-zinc-900 text-zinc-400 border border-zinc-700/70">Söker GPS...</span>
+                            </div>
+                            <div id="dispLocationName" class="font-display font-bold text-sm text-zinc-100 truncate mt-0.5">
+                                Hämtar position...
+                            </div>
+                            <div id="dispLocationCoords" class="font-mono-tech text-[11px] text-zinc-400 truncate">
+                                Väntar på GPS-satelliter...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Platskontroller: Uppdatera GPS & Ändra/Lägg till eget platsnamn -->
+                <div class="grid grid-cols-2 gap-2 pt-1.5 border-t border-zinc-800/80">
+                    <button id="btnRefreshGps" type="button" class="tac-btn tac-btn-emerald rounded-xl py-2 px-2.5 font-mono-tech text-[11px] font-bold flex items-center justify-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        <span>UPPDATERA GPS</span>
+                    </button>
+                    <button id="btnEditLocation" type="button" class="tac-btn rounded-xl py-2 px-2.5 font-mono-tech text-[11px] font-bold text-amber-300 flex items-center justify-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                        </svg>
+                        <span>ÄNDRA PLATSNAMN</span>
+                    </button>
+                </div>
+
+                <!-- Infällbar redigeringsrad för eget rums-/objektnamn -->
+                <div id="editLocationBox" class="hidden pt-1.5 flex gap-2">
+                    <input id="inputCustomLocation" type="text" placeholder="T.ex. Gamla Bruket, Källaren..." 
+                        class="flex-1 bg-black/80 border border-amber-500/50 rounded-xl px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amber-400">
+                    <button id="btnSaveCustomLocation" type="button" class="tac-btn tac-btn-amber rounded-xl px-3 py-2 font-mono-tech text-xs font-bold shrink-0">
+                        SPARA
+                    </button>
+                </div>
+            </section>
+
+            <!-- Akustisk Oscilloscope & Frekvensanalysator -->
+            <section class="tactical-panel rounded-2xl p-3.5">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2">
+                        <span id="recIndicatorDot" class="w-2.5 h-2.5 rounded-full bg-zinc-600"></span>
+                        <span id="recStateLabel" class="font-mono-tech text-xs font-bold text-zinc-400 tracking-wider">REDO FÖR SESSION</span>
+                    </div>
+                    <div class="flex items-center gap-3 font-mono-tech text-xs">
+                        <span class="text-zinc-400">PEAK: <strong id="dispPeakDb" class="text-amber-400">-∞ dB</strong></span>
+                        <span id="dispTimer" class="text-base font-extrabold text-zinc-100">00:00.0</span>
+                    </div>
+                </div>
+
+                <!-- Realtids-Canvas för Smaragdgrön Vågform & Frekvensstaplar -->
+                <div class="scope-screen rounded-xl h-36 w-full relative">
+                    <canvas id="audioCanvas" class="w-full h-full block"></canvas>
+                    <!-- Visuell dB-skala till höger -->
+                    <div class="absolute top-1.5 right-2 font-mono-tech text-[9px] text-emerald-500/75 pointer-events-none">0 dB</div>
+                    <div class="absolute top-1/2 -translate-y-1/2 right-2 font-mono-tech text-[9px] text-emerald-500/50 pointer-events-none">-24 dB</div>
+                    <div class="absolute bottom-1.5 right-2 font-mono-tech text-[9px] text-emerald-500/75 pointer-events-none">-60 dB</div>
+                    
+                    <!-- Anomali-varning vid plötslig ljudspik -->
+                    <div id="anomalyAlert" class="hidden absolute top-2 left-2 px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/70 font-mono-tech text-[10px] font-bold text-amber-300 animate-pulse">
+                        ⚡ AKUSTISK SPIK DETEKTERAD
+                    </div>
+                </div>
+
+                <!-- Råmikrofon-specifikation & Filterreglage -->
+                <div class="mt-3 pt-3 border-t border-zinc-800/90 space-y-3">
+                    <!-- Digital Mikrofonförstärkning (Gain) -->
+                    <div>
+                        <div class="flex justify-between items-center font-mono-tech text-xs mb-1">
+                            <span class="text-zinc-300 font-semibold">MIKROFONFÖRSTÄRKNING (GAIN)</span>
+                            <span id="dispGainVal" class="text-amber-400 font-bold">2.0x (+6 dB)</span>
+                        </div>
+                        <input id="sliderGain" type="range" min="1.0" max="5.0" step="0.2" value="2.0">
+                        <div class="flex justify-between font-mono-tech text-[9px] text-zinc-500 -mt-1">
+                            <span>1.0x (Normal)</span>
+                            <span>3.0x (Viskningar)</span>
+                            <span>5.0x (Max känslighet)</span>
+                        </div>
+                    </div>
+
+                    <!-- Högpassfilter (80Hz Rumble Filter) & Rå-ljud-badge -->
+                    <div class="flex items-center justify-between gap-2 pt-1">
+                        <button id="btnHighPass" type="button" class="tac-btn tac-btn-amber rounded-xl py-2 px-3 flex items-center gap-2 text-xs font-mono-tech font-semibold">
+                            <span id="hpDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                            <span>80Hz RUMBLE-FILTER: PÅ</span>
+                        </button>
+                        <span class="font-mono-tech text-[10px] text-emerald-400 bg-emerald-950/50 border border-emerald-700/50 px-2 py-1.5 rounded-lg">
+                            RÅLJUD (AGC AV)
+                        </span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Primära Inspelningskontroller & Snabbmarkörer -->
+            <section class="tactical-panel rounded-2xl p-3.5 flex flex-col gap-3">
+                <div class="flex items-center gap-3">
+                    <!-- Stor Start/Stopp Inspelningsknapp -->
+                    <button id="btnRecordToggle" type="button" class="rec-btn-idle flex-1 rounded-2xl py-4 px-4 flex items-center justify-center gap-3 text-white font-display font-bold text-base tracking-wide">
+                        <span id="recBtnIcon" class="w-4 h-4 rounded-full bg-white shadow"></span>
+                        <span id="recBtnText">STARTA EVP-SESSION</span>
+                    </button>
+                </div>
+
+                <!-- Snabbmarkörer (Aktiva under inspelning) -->
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btnMarkQuestion" type="button" disabled class="tac-btn rounded-xl py-3 px-3 flex items-center justify-center gap-2 font-mono-tech text-xs font-bold text-zinc-300 disabled:opacity-40 disabled:pointer-events-none">
+                        <span class="text-emerald-400 text-sm">?</span>
+                        <span>STÄLLDE FRÅGA</span>
+                    </button>
+                    <button id="btnMarkAnomaly" type="button" disabled class="tac-btn rounded-xl py-3 px-3 flex items-center justify-center gap-2 font-mono-tech text-xs font-bold text-zinc-300 disabled:opacity-40 disabled:pointer-events-none">
+                        <span class="text-amber-400 text-sm">⚡</span>
+                        <span>HÖRDE LJUD / EVP</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Live Tal-till-Text Transkribering & Sessionsflöde -->
+            <section class="tactical-panel rounded-2xl p-3.5 flex flex-col gap-2.5">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                        </svg>
+                        <h2 class="font-display font-bold text-xs uppercase tracking-wider text-zinc-200">Live Transkribering & Platslogg</h2>
+                    </div>
+                    <span id="speechStatusBadge" class="font-mono-tech text-[10px] px-2 py-0.5 rounded bg-zinc-900 text-zinc-400 border border-zinc-700/70">
+                        SV-SE REDO
+                    </span>
+                </div>
+
+                <!-- Manuell anteckningsrad under pågående session -->
+                <div class="flex gap-2">
+                    <input id="inputLiveNote" type="text" placeholder="Skriv egen observation eller fråga..." 
+                        class="flex-1 bg-black/80 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amber-400">
+                    <button id="btnAddLiveNote" type="button" class="tac-btn tac-btn-amber rounded-xl px-3 py-2 font-mono-tech text-xs font-bold shrink-0">
+                        + LÄGG TILL
+                    </button>
+                </div>
+
+                <!-- Live-flöde med transkriberade ord och tids-/platsmarkörer -->
+                <div id="liveTranscriptFeed" class="bg-black/75 border border-zinc-800/90 rounded-xl p-3 min-h-[140px] max-h-60 overflow-y-auto space-y-2 text-xs">
+                    <div id="liveEmptyPlaceholder" class="text-center text-zinc-500 py-6 font-mono-tech text-[11px] leading-relaxed">
+                        Starta en session för att fånga råmikrofonljud.<br>
+                        Allt som registreras stämplas automatiskt med exakt datum, tid och GPS-plats.
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- =========================================================
+             VY 2: HISTORIK & FORENSISK LJUDANALYS (SPARADE SESSIONER)
+             ========================================================= -->
+        <section id="viewHistory" class="hidden flex-col gap-3.5">
+
+            <!-- Datum-, Plats- och Textfilter -->
+            <div class="tactical-panel rounded-2xl p-3.5 flex flex-col gap-2.5">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-display font-bold text-sm text-zinc-100">Sparade EVP-Sessioner & Resor</h2>
+                    <button id="btnShowAllFilters" type="button" class="font-mono-tech text-[11px] text-amber-400 hover:underline">
+                        Nollställ filter
+                    </button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label for="filterDate" class="block font-mono-tech text-[10px] text-zinc-400 mb-1">DATUM</label>
+                        <input id="filterDate" type="date" class="w-full bg-black/80 border border-zinc-700 rounded-xl px-2.5 py-2 font-mono-tech text-xs text-zinc-200 focus:outline-none focus:border-amber-400">
+                    </div>
+                    <div>
+                        <label for="filterLocationSelect" class="block font-mono-tech text-[10px] text-zinc-400 mb-1">BESÖKT PLATS</label>
+                        <select id="filterLocationSelect" class="w-full bg-black/80 border border-zinc-700 rounded-xl px-2.5 py-2 font-mono-tech text-xs text-zinc-200 focus:outline-none focus:border-amber-400">
+                            <option value="">Alla platser</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label for="filterSearch" class="block font-mono-tech text-[10px] text-zinc-400 mb-1">SÖK I TEXT, PLATS ELLER KOORDINATER</label>
+                    <input id="filterSearch" type="text" placeholder="Sök ord, ort, byggnad eller markör..." class="w-full bg-black/80 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-amber-400">
+                </div>
+            </div>
+
+            <!-- Forensisk Ljudspelare & Platsdetaljer (Visas när en session väljs) -->
+            <div id="forensicPlayerCard" class="hidden tactical-panel rounded-2xl p-3.5 border-amber-500/45 flex flex-col gap-3">
+                <div class="flex items-start justify-between gap-2 border-b border-zinc-800 pb-2.5">
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700/50">ANALYSLÄGE</span>
+                            <span id="playerSessionDate" class="font-mono-tech text-xs font-bold text-emerald-400">2026-12-06 14:30</span>
+                        </div>
+                        <h3 id="playerSessionTitle" class="font-display font-bold text-sm text-zinc-100 mt-1">Session #1</h3>
+                    </div>
+                    <button id="btnClosePlayer" type="button" class="text-zinc-400 hover:text-white p-1 font-mono-tech text-xs shrink-0">✕ STÄNG</button>
+                </div>
+
+                <!-- Platsinformation & Kartlänk för vald session -->
+                <div class="bg-black/70 border border-emerald-800/40 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div id="playerLocationName" class="font-display font-bold text-xs text-emerald-300 truncate">
+                            📍 Okänd plats
+                        </div>
+                        <div id="playerLocationCoords" class="font-mono-tech text-[10px] text-zinc-400 truncate mt-0.5">
+                            Inga GPS-koordinater registrerade
+                        </div>
+                    </div>
+                    <a id="btnOpenMapLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden tac-btn tac-btn-emerald rounded-lg px-2.5 py-1.5 font-mono-tech text-[10px] font-bold shrink-0">
+                        VISA PÅ KARTA ↗
+                    </a>
+                </div>
+
+                <!-- Tidslinje / Progress Bar -->
+                <div>
+                    <div class="flex justify-between font-mono-tech text-[11px] text-zinc-400 mb-1">
+                        <span id="playerCurrentTime">00:00.0</span>
+                        <span id="playerTotalTime">00:00.0</span>
+                    </div>
+                    <input id="playerSeekBar" type="range" min="0" max="100" step="0.1" value="0">
+                </div>
+
+                <!-- Uppspelningskontroller: Play/Pause, Hastighet & Förstärkning -->
+                <div class="grid grid-cols-4 gap-2">
+                    <button id="btnPlayPause" type="button" class="col-span-2 tac-btn tac-btn-emerald rounded-xl py-2.5 px-3 font-mono-tech text-xs font-bold flex items-center justify-center gap-2">
+                        <span id="playPauseIcon">▶</span>
+                        <span id="playPauseText">SPELA UPP</span>
+                    </button>
+
+                    <!-- Hastighetsväljare för att lyssna på svaga viskningar -->
+                    <button id="btnPlaybackSpeed" type="button" class="tac-btn rounded-xl py-2.5 px-2 font-mono-tech text-xs font-bold text-amber-300 text-center" title="Uppspelningshastighet">
+                        1.0x
+                    </button>
+
+                    <!-- Uppspelnings-boost (Web Audio Gain vid uppspelning) -->
+                    <button id="btnPlaybackBoost" type="button" class="tac-btn rounded-xl py-2.5 px-2 font-mono-tech text-xs font-bold text-zinc-300 text-center" title="Förstärk svagt ljud">
+                        BOOST 1x
+                    </button>
+                </div>
+
+                <!-- Klickbar Transkribering & Markörer för vald session -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="font-mono-tech text-[10px] text-zinc-400 uppercase">Transkriberad text & Platsstämplar (Tryck för att hoppa)</span>
+                    </div>
+                    <div id="playerTranscriptList" class="bg-black/80 border border-zinc-800 rounded-xl p-2.5 max-h-52 overflow-y-auto space-y-1.5 text-xs">
+                        <!-- Fylls dynamiskt -->
+                    </div>
+                </div>
+
+                <!-- Exportknappar: Ladda ner Ljud & Textrapport -->
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button id="btnDownloadAudio" type="button" class="tac-btn tac-btn-amber rounded-xl py-2.5 px-3 font-mono-tech text-[11px] font-bold flex items-center justify-center gap-1.5">
+                        <span>⬇ SPARA LJUDFIL</span>
+                    </button>
+                    <button id="btnDownloadTxt" type="button" class="tac-btn rounded-xl py-2.5 px-3 font-mono-tech text-[11px] font-bold text-zinc-200 flex items-center justify-center gap-1.5">
+                        <span>📄 SPARA RAPPORT (.TXT)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Lista över sparade sessioner grupperade efter datum -->
+            <div id="historySessionsList" class="space-y-3">
+                <!-- Fylls dynamiskt från IndexedDB -->
+            </div>
+        </section>
+
+        <!-- Diskret Toast-notis (ersätter alert()) -->
+        <div id="toastBanner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-zinc-900/95 border border-amber-500/60 text-amber-200 font-mono-tech text-xs px-4 py-2.5 rounded-full shadow-2xl whitespace-nowrap">
+            Meddelande
+        </div>
+
+    </div>
+
+    <script>
+        /**
+         * KRONANS-EVP v3.0 // Akustisk Fältinspelare & Automatisk GPS-Platsanalys
+         * Byggd för mobila webbläsare med:
+         * - Rå mikrofoningång (echoCancellation: false, noiseSuppression: false, autoGainControl: false)
+         * - Digital GainNode (1.0x - 5.0x) + 80Hz HighPassFilter
+         * - Realtids-oscilloskop & frekvensstaplar i smaragdgrönt/bärnsten
+         * - Automatisk GPS-positionering + OpenStreetMap Nominatim ortuppslagning + offline-stöd
+         * - Automatisk stämpling av datum, tid och plats på varje session, ord och markör
+         * - IndexedDB för permanent lokal lagring & filtrerbar rese-/platshistorik
+         */
+
+        // =====================================================================
+        // 1. GLOBALA TILLSTÅND (STATE)
+        // =====================================================================
+        const state = {
+            isRecording: false,
+            startTimeMs: 0,
+            sessionStartDateObj: null,
+            timerInterval: null,
+            gainValue: 2.0,
+            highPassEnabled: true,
+            peakDb: -100,
+            currentEntries: [], // { timeSec, timeFormatted, clockTime, dateStr, locationLabel, coordsText, type, text }
+            wakeLock: null,
+            // GPS & Platstillstånd
+            location: {
+                lat: null,
+                lon: null,
+                accuracy: null,
+                resolvedPlace: null,   // T.ex. "Älvdalen"
+                customName: '',        // T.ex. "Gamla Bruket, Källaren"
+                lastUpdated: null
+            },
+            // Uppspelningstillstånd i historikvyn
+            activeSession: null,
+            playbackSpeeds: [0.5, 0.75, 1.0, 1.25],
+            playbackSpeedIdx: 2,
+            playbackBoostLevels: [1, 2, 3.5],
+            playbackBoostIdx: 0
+        };
+
+        // =====================================================================
+        // 2. DOM-REFERENSER
+        // =====================================================================
+        const dom = {
+            liveClock: document.getElementById('liveClock'),
+            liveDate: document.getElementById('liveDate'),
+            btnWakeLock: document.getElementById('btnWakeLock'),
+            wakeDot: document.getElementById('wakeDot'),
+            wakeStatusText: document.getElementById('wakeStatusText'),
+            rfDot: document.getElementById('rfDot'),
+            rfLabel: document.getElementById('rfLabel'),
+            rfBadge: document.getElementById('rfBadge'),
+            tabRecord: document.getElementById('tabRecord'),
+            tabHistory: document.getElementById('tabHistory'),
+            historyCountBadge: document.getElementById('historyCountBadge'),
+            viewRecord: document.getElementById('viewRecord'),
+            viewHistory: document.getElementById('viewHistory'),
+            // Plats-DOM
+            gpsAccuracyBadge: document.getElementById('gpsAccuracyBadge'),
+            dispLocationName: document.getElementById('dispLocationName'),
+            dispLocationCoords: document.getElementById('dispLocationCoords'),
+            btnRefreshGps: document.getElementById('btnRefreshGps'),
+            btnEditLocation: document.getElementById('btnEditLocation'),
+            editLocationBox: document.getElementById('editLocationBox'),
+            inputCustomLocation: document.getElementById('inputCustomLocation'),
+            btnSaveCustomLocation: document.getElementById('btnSaveCustomLocation'),
+            // Inspelning-DOM
+            recIndicatorDot: document.getElementById('recIndicatorDot'),
+            recStateLabel: document.getElementById('recStateLabel'),
+            dispPeakDb: document.getElementById('dispPeakDb'),
+            dispTimer: document.getElementById('dispTimer'),
+            audioCanvas: document.getElementById('audioCanvas'),
+            anomalyAlert: document.getElementById('anomalyAlert'),
+            sliderGain: document.getElementById('sliderGain'),
+            dispGainVal: document.getElementById('dispGainVal'),
+            btnHighPass: document.getElementById('btnHighPass'),
+            hpDot: document.getElementById('hpDot'),
+            btnRecordToggle: document.getElementById('btnRecordToggle'),
+            recBtnIcon: document.getElementById('recBtnIcon'),
+            recBtnText: document.getElementById('recBtnText'),
+            btnMarkQuestion: document.getElementById('btnMarkQuestion'),
+            btnMarkAnomaly: document.getElementById('btnMarkAnomaly'),
+            speechStatusBadge: document.getElementById('speechStatusBadge'),
+            inputLiveNote: document.getElementById('inputLiveNote'),
+            btnAddLiveNote: document.getElementById('btnAddLiveNote'),
+            liveTranscriptFeed: document.getElementById('liveTranscriptFeed'),
+            liveEmptyPlaceholder: document.getElementById('liveEmptyPlaceholder'),
+            // Historik & Spelare
+            filterDate: document.getElementById('filterDate'),
+            filterLocationSelect: document.getElementById('filterLocationSelect'),
+            filterSearch: document.getElementById('filterSearch'),
+            btnShowAllFilters: document.getElementById('btnShowAllFilters'),
+            historySessionsList: document.getElementById('historySessionsList'),
+            forensicPlayerCard: document.getElementById('forensicPlayerCard'),
+            btnClosePlayer: document.getElementById('btnClosePlayer'),
+            playerSessionDate: document.getElementById('playerSessionDate'),
+            playerSessionTitle: document.getElementById('playerSessionTitle'),
+            playerLocationName: document.getElementById('playerLocationName'),
+            playerLocationCoords: document.getElementById('playerLocationCoords'),
+            btnOpenMapLink: document.getElementById('btnOpenMapLink'),
+            playerCurrentTime: document.getElementById('playerCurrentTime'),
+            playerTotalTime: document.getElementById('playerTotalTime'),
+            playerSeekBar: document.getElementById('playerSeekBar'),
+            btnPlayPause: document.getElementById('btnPlayPause'),
+            playPauseIcon: document.getElementById('playPauseIcon'),
+            playPauseText: document.getElementById('playPauseText'),
+            btnPlaybackSpeed: document.getElementById('btnPlaybackSpeed'),
+            btnPlaybackBoost: document.getElementById('btnPlaybackBoost'),
+            playerTranscriptList: document.getElementById('playerTranscriptList'),
+            btnDownloadAudio: document.getElementById('btnDownloadAudio'),
+            btnDownloadTxt: document.getElementById('btnDownloadTxt'),
+            toastBanner: document.getElementById('toastBanner')
+        };
+
+        // =====================================================================
+        // 3. HJÄLPFUNKTIONER (KLOCKA, FORMATERING, TOAST, RF-STATUS)
+        // =====================================================================
+        function showToast(msg) {
+            dom.toastBanner.textContent = msg;
+            dom.toastBanner.classList.remove('hidden');
+            clearTimeout(dom.toastBanner._timer);
+            dom.toastBanner._timer = setTimeout(() => {
+                dom.toastBanner.classList.add('hidden');
+            }, 3000);
+        }
+
+        function formatElapsed(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            const tenths = Math.floor((seconds % 1) * 10);
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
+        }
+
+        function getSwedishWeekday(dateObj) {
+            const days = ['Söndag', 'Måndag', 'Tisdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lördag'];
+            return days[dateObj.getDay()];
+        }
+
+        function sanitizeFilenamePart(str) {
+            return (str || 'Okand-plats')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-zA-Z0-9_-]+/g, '-')
+                .replace(/^-+|-+$/g, '')
+                .substring(0, 32) || 'Plats';
+        }
+
+        function updateClockAndNetwork() {
+            const now = new Date();
+            dom.liveClock.textContent = now.toLocaleTimeString('sv-SE');
+            dom.liveDate.textContent = now.toLocaleDateString('sv-SE');
+
+            // Kontrollera om telefonen är offline (Flygplansläge)
+            if (!navigator.onLine) {
+                dom.rfDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+                dom.rfLabel.textContent = 'Offline / Flygläge';
+                dom.rfBadge.textContent = 'RF-SÄKER';
+                dom.rfBadge.className = 'font-mono-tech text-[9px] px-1.5 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-700/50 shrink-0';
+            } else {
+                dom.rfDot.className = 'w-2 h-2 rounded-full bg-amber-500 shrink-0';
+                dom.rfLabel.textContent = 'Nätverk aktivt';
+                dom.rfBadge.textContent = 'RF-RISK';
+                dom.rfBadge.className = 'font-mono-tech text-[9px] px-1.5 py-0.5 rounded bg-amber-950/70 text-amber-300 border border-amber-700/40 shrink-0';
+            }
+        }
+        setInterval(updateClockAndNetwork, 1000);
+        window.addEventListener('online', updateClockAndNetwork);
+        window.addEventListener('offline', updateClockAndNetwork);
+        updateClockAndNetwork();
+
+        // Screen Wake Lock API (Håll skärmen vaken)
+        async function toggleWakeLock() {
+            if (!('wakeLock' in navigator)) {
+                showToast('Skärmlås-API stöds ej i denna webbläsare.');
+                return;
+            }
+            try {
+                if (!state.wakeLock) {
+                    state.wakeLock = await navigator.wakeLock.request('screen');
+                    dom.wakeDot.className = 'w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24] shrink-0';
+                    dom.wakeStatusText.textContent = 'PÅ';
+                    dom.wakeStatusText.className = 'font-mono-tech text-[10px] text-amber-300 font-bold ml-1';
+                    showToast('Skärmen hålls vaken under sessionen');
+
+                    state.wakeLock.addEventListener('release', () => {
+                        state.wakeLock = null;
+                        dom.wakeDot.className = 'w-2 h-2 rounded-full bg-zinc-600 shrink-0';
+                        dom.wakeStatusText.textContent = 'AV';
+                        dom.wakeStatusText.className = 'font-mono-tech text-[10px] text-zinc-500 ml-1';
+                    });
+                } else {
+                    await state.wakeLock.release();
+                    state.wakeLock = null;
+                }
+            } catch (err) {
+                showToast('Kunde inte aktivera skärmlås.');
+            }
+        }
+        dom.btnWakeLock.addEventListener('click', toggleWakeLock);
+
+        // =====================================================================
+        // 4. AUTOMATISK GPS-POSITIONERING & REVERSE GEOCODING
+        // =====================================================================
+        const LAST_LOCATION_STORAGE_KEY = 'kronans_evp_last_location';
+
+        function formatCoordsString(lat, lon) {
+            if (lat === null || lon === null || isNaN(lat) || isNaN(lon)) {
+                return 'Inga GPS-koordinater';
+            }
+            const latDir = lat >= 0 ? 'N' : 'S';
+            const lonDir = lon >= 0 ? 'Ö' : 'V';
+            return `${Math.abs(lat).toFixed(4)}° ${latDir}, ${Math.abs(lon).toFixed(4)}° ${lonDir}`;
+        }
+
+        function getCurrentLocationSummary() {
+            const { lat, lon, accuracy, resolvedPlace, customName } = state.location;
+            const coordsStr = formatCoordsString(lat, lon);
+
+            let primaryName = 'Okänd plats';
+            if (customName && resolvedPlace) {
+                primaryName = `${resolvedPlace} — ${customName}`;
+            } else if (customName) {
+                primaryName = customName;
+            } else if (resolvedPlace) {
+                primaryName = resolvedPlace;
+            } else if (lat !== null && lon !== null) {
+                primaryName = `GPS ${coordsStr}`;
+            }
+
+            const shortPlace = customName ? `${resolvedPlace || 'Plats'} (${customName})` : (resolvedPlace || (lat !== null ? coordsStr : 'Okänd plats'));
+            const mapsUrl = (lat !== null && lon !== null)
+                ? `https://www.google.com/maps?q=${lat.toFixed(6)},${lon.toFixed(6)}`
+                : '';
+
+            return {
+                primaryName,
+                shortPlace,
+                coordsStr,
+                accuracyText: accuracy ? `±${Math.round(accuracy)}m` : '',
+                lat,
+                lon,
+                accuracy,
+                mapsUrl
+            };
+        }
+
+        function renderLocationCard() {
+            const loc = getCurrentLocationSummary();
+            dom.dispLocationName.textContent = loc.primaryName;
+
+            if (loc.lat !== null && loc.lon !== null) {
+                dom.dispLocationCoords.textContent = `${loc.coordsStr} ${loc.accuracyText ? `(${loc.accuracyText})` : ''}`;
+                dom.gpsAccuracyBadge.textContent = loc.accuracyText ? `GPS ${loc.accuracyText}` : 'GPS LÅST';
+                dom.gpsAccuracyBadge.className = 'font-mono-tech text-[9px] px-1.5 py-0.2 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-700/50';
+            } else {
+                dom.dispLocationCoords.textContent = navigator.onLine
+                    ? 'Tillåt platsåtkomst i webbläsaren för GPS-stämpling'
+                    : 'Offline-läge: GPS-satelliter söks eller ange platsnamn manuellt';
+            }
+        }
+
+        function loadCachedLocation() {
+            try {
+                const raw = localStorage.getItem(LAST_LOCATION_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state.location = { ...state.location, ...parsed };
+                    if (state.location.customName) {
+                        dom.inputCustomLocation.value = state.location.customName;
+                    }
+                    renderLocationCard();
+                }
+            } catch (e) {}
+        }
+
+        function saveCachedLocation() {
+            try {
+                localStorage.setItem(LAST_LOCATION_STORAGE_KEY, JSON.stringify(state.location));
+            } catch (e) {}
+        }
+
+        async function reverseGeocodeCoords(lat, lon) {
+            if (!navigator.onLine) {
+                renderLocationCard();
+                return;
+            }
+            try {
+                const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=14&addressdetails=1`;
+                const response = await fetch(url, {
+                    headers: {
+                        'Accept-Language': 'sv-SE,sv;q=0.9'
+                    }
+                });
+                if (!response.ok) return;
+                const data = await response.json();
+                const addr = data.address || {};
+
+                // Plocka ut mest relevanta svenska ort-/kommun-/områdesnamn
+                const locality = addr.village || addr.town || addr.city || addr.municipality || addr.suburb || addr.hamlet || addr.county || '';
+                const road = addr.road || addr.historic || addr.building || '';
+
+                if (locality && road && road !== locality) {
+                    state.location.resolvedPlace = `${locality} (${road})`;
+                } else if (locality) {
+                    state.location.resolvedPlace = locality;
+                } else if (data.name) {
+                    state.location.resolvedPlace = data.name;
+                }
+
+                saveCachedLocation();
+                renderLocationCard();
+            } catch (err) {
+                // Tyst fallback till koordinater om uppslagning misslyckas
+                renderLocationCard();
+            }
+        }
+
+        function requestGpsUpdate(silent = false) {
+            if (!('geolocation' in navigator)) {
+                dom.gpsAccuracyBadge.textContent = 'GPS EJ STÖDD';
+                renderLocationCard();
+                return Promise.resolve();
+            }
+
+            dom.gpsAccuracyBadge.textContent = 'Söker GPS...';
+            dom.gpsAccuracyBadge.className = 'font-mono-tech text-[9px] px-1.5 py-0.2 rounded bg-amber-950/80 text-amber-300 border border-amber-700/50';
+
+            return new Promise((resolve) => {
+                navigator.geolocation.getCurrentPosition(
+                    async (pos) => {
+                        state.location.lat = pos.coords.latitude;
+                        state.location.lon = pos.coords.longitude;
+                        state.location.accuracy = pos.coords.accuracy;
+                        state.location.lastUpdated = new Date().toISOString();
+
+                        saveCachedLocation();
+                        renderLocationCard();
+                        await reverseGeocodeCoords(pos.coords.latitude, pos.coords.longitude);
+
+                        if (!silent) {
+                            showToast(`GPS uppdaterad (${formatCoordsString(pos.coords.latitude, pos.coords.longitude)})`);
+                        }
+                        resolve();
+                    },
+                    (err) => {
+                        dom.gpsAccuracyBadge.textContent = 'GPS NEKAD/SVAG';
+                        dom.gpsAccuracyBadge.className = 'font-mono-tech text-[9px] px-1.5 py-0.2 rounded bg-zinc-900 text-amber-400 border border-amber-800/50';
+                        renderLocationCard();
+                        if (!silent) {
+                            showToast('Kunde inte hämta ny GPS-position. Kontrollera platsinställningar.');
+                        }
+                        resolve();
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 10000,
+                        maximumAge: 30000
+                    }
+                );
+            });
+        }
+
+        dom.btnRefreshGps.addEventListener('click', () => requestGpsUpdate(false));
+
+        dom.btnEditLocation.addEventListener('click', () => {
+            dom.editLocationBox.classList.toggle('hidden');
+            if (!dom.editLocationBox.classList.contains('hidden')) {
+                dom.inputCustomLocation.focus();
+            }
+        });
+
+        dom.btnSaveCustomLocation.addEventListener('click', () => {
+            state.location.customName = dom.inputCustomLocation.value.trim();
+            saveCachedLocation();
+            renderLocationCard();
+            dom.editLocationBox.classList.add('hidden');
+            showToast(state.location.customName ? `Platsnamn sparat: ${state.location.customName}` : 'Eget platsnamn rensat');
+        });
+
+        dom.inputCustomLocation.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') dom.btnSaveCustomLocation.click();
+        });
+
+        // =====================================================================
+        // 5. INDEXEDDB DATABAS (PERMANENT HISTORIK PER DATUM & PLATS)
+        // =====================================================================
+        const DB_NAME = 'KronansEVP_DB_v3';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'sessions';
+
+        function openDatabase() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+                request.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        const store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                        store.createIndex('dateStr', 'dateStr', { unique: false });
+                        store.createIndex('locationName', 'locationName', { unique: false });
+                    }
+                };
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function saveSessionToDB(sessionObj) {
+            const db = await openDatabase();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).put(sessionObj);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function getAllSessionsFromDB() {
+            const db = await openDatabase();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readonly');
+                const req = tx.objectStore(STORE_NAME).getAll();
+                req.onsuccess = () => {
+                    const sorted = (req.result || []).sort((a, b) => b.id - a.id);
+                    resolve(sorted);
+                };
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function deleteSessionFromDB(id) {
+            const db = await openDatabase();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).delete(id);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        // =====================================================================
+        // 6. RÅ MIKROFONINSPELNING & WEB AUDIO API PIPELINE
+        // =====================================================================
+        let audioCtx = null;
+        let micStream = null;
+        let sourceNode = null;
+        let highPassNode = null;
+        let gainNode = null;
+        let analyserNode = null;
+        let destStreamNode = null;
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let recognition = null;
+        let interimSpan = null;
+
+        async function startEvpSession() {
+            // Uppdatera GPS tyst i bakgrunden vid sessionsstart
+            requestGpsUpdate(true);
+
+            try {
+                // Begär RÅ ljudström utan telefonens brusreducering eller ekodämpning
+                micStream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: false,
+                        noiseSuppression: false,
+                        autoGainControl: false,
+                        channelCount: 1
+                    }
+                });
+            } catch (err) {
+                showToast('Mikrofonåtkomst nekades. Kontrollera behörigheter.');
+                return;
+            }
+
+            // Initiera Web Audio API
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContextClass();
+            if (audioCtx.state === 'suspended') {
+                await audioCtx.resume();
+            }
+
+            sourceNode = audioCtx.createMediaStreamSource(micStream);
+
+            // 80 Hz Högpassfilter (tar bort fotsteg och vindbrus)
+            highPassNode = audioCtx.createBiquadFilter();
+            highPassNode.type = 'highpass';
+            highPassNode.frequency.value = state.highPassEnabled ? 80 : 10;
+
+            // Digital Förstärkning (GainNode)
+            gainNode = audioCtx.createGain();
+            gainNode.gain.value = state.gainValue;
+
+            // Analysator för realtids-oscilloskop och frekvensstaplar
+            analyserNode = audioCtx.createAnalyser();
+            analyserNode.fftSize = 1024;
+            analyserNode.smoothingTimeConstant = 0.55;
+
+            // Destination för MediaRecorder
+            destStreamNode = audioCtx.createMediaStreamDestination();
+
+            sourceNode.connect(highPassNode);
+            highPassNode.connect(gainNode);
+            gainNode.connect(analyserNode);
+            gainNode.connect(destStreamNode);
+
+            // Starta MediaRecorder
+            recordedChunks = [];
+            const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+                ? 'audio/webm;codecs=opus'
+                : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
+
+            mediaRecorder = mimeType
+                ? new MediaRecorder(destStreamNode.stream, { mimeType })
+                : new MediaRecorder(destStreamNode.stream);
+
+            mediaRecorder.ondataavailable = (e) => {
+                if (e.data && e.data.size > 0) {
+                    recordedChunks.push(e.data);
+                }
+            };
+
+            mediaRecorder.onstop = handleRecordingFinished;
+            mediaRecorder.start(250);
+
+            // Nollställ sessionstillstånd
+            state.isRecording = true;
+            state.startTimeMs = performance.now();
+            state.sessionStartDateObj = new Date();
+            state.peakDb = -100;
+            state.currentEntries = [];
+            dom.dispPeakDb.textContent = '-∞ dB';
+            dom.liveTranscriptFeed.innerHTML = '';
+            interimSpan = null;
+
+            // Aktivera Wake Lock automatiskt om det stöds
+            if ('wakeLock' in navigator && !state.wakeLock) {
+                toggleWakeLock();
+            }
+
+            // Uppdatera UI för inspelning
+            dom.btnRecordToggle.className = 'rec-btn-active flex-1 rounded-2xl py-4 px-4 flex items-center justify-center gap-3 text-white font-display font-bold text-base tracking-wide';
+            dom.recBtnIcon.className = 'w-4 h-4 rounded-sm bg-white shadow';
+            dom.recBtnText.textContent = 'STOPPA & SPARA SESSION';
+            dom.recIndicatorDot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 animate-ping';
+            dom.recStateLabel.textContent = 'SPELAR IN RÅLJUD...';
+            dom.recStateLabel.className = 'font-mono-tech text-xs font-bold text-red-400 tracking-wider';
+            dom.btnMarkQuestion.disabled = false;
+            dom.btnMarkAnomaly.disabled = false;
+
+            // Starta timer
+            state.timerInterval = setInterval(() => {
+                const elapsedSec = (performance.now() - state.startTimeMs) / 1000;
+                dom.dispTimer.textContent = formatElapsed(elapsedSec);
+            }, 100);
+
+            // Starta svensk tal-till-text (Web Speech API)
+            startSpeechRecognition();
+            const loc = getCurrentLocationSummary();
+            showToast(`Session startad vid ${loc.shortPlace}`);
+        }
+
+        function stopEvpSession() {
+            if (!state.isRecording) return;
+            state.isRecording = false;
+
+            clearInterval(state.timerInterval);
+            stopSpeechRecognition();
+
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+            }
+
+            if (micStream) {
+                micStream.getTracks().forEach(track => track.stop());
+            }
+
+            // Återställ UI
+            dom.btnRecordToggle.className = 'rec-btn-idle flex-1 rounded-2xl py-4 px-4 flex items-center justify-center gap-3 text-white font-display font-bold text-base tracking-wide';
+            dom.recBtnIcon.className = 'w-4 h-4 rounded-full bg-white shadow';
+            dom.recBtnText.textContent = 'STARTA EVP-SESSION';
+            dom.recIndicatorDot.className = 'w-2.5 h-2.5 rounded-full bg-zinc-600';
+            dom.recStateLabel.textContent = 'REDO FÖR SESSION';
+            dom.recStateLabel.className = 'font-mono-tech text-xs font-bold text-zinc-400 tracking-wider';
+            dom.btnMarkQuestion.disabled = true;
+            dom.btnMarkAnomaly.disabled = true;
+            dom.anomalyAlert.classList.add('hidden');
+        }
+
+        async function handleRecordingFinished() {
+            const durationSec = (performance.now() - state.startTimeMs) / 1000;
+            const blobType = mediaRecorder.mimeType || 'audio/webm';
+            const audioBlob = new Blob(recordedChunks, { type: blobType });
+
+            const startObj = state.sessionStartDateObj || new Date();
+            const endObj = new Date();
+            const dateStr = startObj.toLocaleDateString('sv-SE'); // YYYY-MM-DD
+            const weekday = getSwedishWeekday(startObj);
+            const startTimeStr = startObj.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const endTimeStr = endObj.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const shortTimeStr = startObj.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
+
+            const loc = getCurrentLocationSummary();
+
+            const sessionRecord = {
+                id: Date.now(),
+                dateStr: dateStr,
+                weekday: weekday,
+                timeStr: shortTimeStr,
+                startTimeFull: startTimeStr,
+                endTimeFull: endTimeStr,
+                title: `${loc.shortPlace} (${shortTimeStr})`,
+                locationName: loc.primaryName,
+                shortPlace: loc.shortPlace,
+                coordsStr: loc.coordsStr,
+                lat: loc.lat,
+                lon: loc.lon,
+                accuracy: loc.accuracy,
+                mapsUrl: loc.mapsUrl,
+                durationSec: durationSec,
+                peakDb: state.peakDb > -99 ? Math.round(state.peakDb) : -60,
+                entries: [...state.currentEntries],
+                audioBlob: audioBlob,
+                mimeType: blobType
+            };
+
+            try {
+                await saveSessionToDB(sessionRecord);
+                await refreshHistoryList();
+                showToast(`Sparad: ${dateStr} • ${loc.shortPlace}`);
+            } catch (err) {
+                showToast('Fel vid sparning till lokal databas.');
+            }
+        }
+
+        dom.btnRecordToggle.addEventListener('click', () => {
+            if (!state.isRecording) {
+                startEvpSession();
+            } else {
+                stopEvpSession();
+            }
+        });
+
+        // Reglage för digital mikrofonförstärkning
+        dom.sliderGain.addEventListener('input', (e) => {
+            state.gainValue = parseFloat(e.target.value);
+            const dbBoost = Math.round(20 * Math.log10(state.gainValue));
+            dom.dispGainVal.textContent = `${state.gainValue.toFixed(1)}x (+${dbBoost} dB)`;
+            if (gainNode && audioCtx) {
+                gainNode.gain.setTargetAtTime(state.gainValue, audioCtx.currentTime, 0.02);
+            }
+        });
+
+        // Växla 80Hz Högpassfilter
+        dom.btnHighPass.addEventListener('click', () => {
+            state.highPassEnabled = !state.highPassEnabled;
+            if (state.highPassEnabled) {
+                dom.btnHighPass.classList.add('tac-btn-amber');
+                dom.hpDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                dom.btnHighPass.querySelector('span:last-child').textContent = '80Hz RUMBLE-FILTER: PÅ';
+            } else {
+                dom.btnHighPass.classList.remove('tac-btn-amber');
+                dom.hpDot.className = 'w-2 h-2 rounded-full bg-zinc-500';
+                dom.btnHighPass.querySelector('span:last-child').textContent = '80Hz RUMBLE-FILTER: AV';
+            }
+            if (highPassNode && audioCtx) {
+                highPassNode.frequency.setTargetAtTime(state.highPassEnabled ? 80 : 10, audioCtx.currentTime, 0.02);
+            }
+        });
+
+        // =====================================================================
+        // 7. TAL-TILL-TEXT (WEB SPEECH API - SVENSKA) & PLATS-/TIDSMARKÖRER
+        // =====================================================================
+        function startSpeechRecognition() {
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) {
+                dom.speechStatusBadge.textContent = 'TAL-TEXT EJ STÖDD';
+                dom.speechStatusBadge.className = 'font-mono-tech text-[10px] px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700/50';
+                return;
+            }
+
+            if (!navigator.onLine) {
+                dom.speechStatusBadge.textContent = 'OFFLINE (ENDOST LJUD)';
+                dom.speechStatusBadge.className = 'font-mono-tech text-[10px] px-2 py-0.5 rounded bg-zinc-900 text-amber-400 border border-amber-800/50';
+                return;
+            }
+
+            recognition = new SpeechRec();
+            recognition.lang = 'sv-SE';
+            recognition.continuous = true;
+            recognition.interimResults = true;
+
+            recognition.onstart = () => {
+                dom.speechStatusBadge.textContent = 'SV-SE LYSSNAR ●';
+                dom.speechStatusBadge.className = 'font-mono-tech text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/50';
+            };
+
+            recognition.onresult = (event) => {
+                if (!state.isRecording) return;
+                let interimTranscript = '';
+
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcript = event.results[i][0].transcript.trim();
+                    if (event.results[i].isFinal && transcript.length > 0) {
+                        addSessionEntry('speech', transcript);
+                        if (interimSpan) {
+                            interimSpan.remove();
+                            interimSpan = null;
+                        }
+                    } else {
+                        interimTranscript += transcript + ' ';
+                    }
+                }
+
+                if (interimTranscript.trim().length > 0) {
+                    if (!interimSpan) {
+                        interimSpan = document.createElement('div');
+                        interimSpan.className = 'text-zinc-400 italic font-mono-tech text-[11px] px-2 py-1 border-l-2 border-emerald-500/50';
+                        dom.liveTranscriptFeed.appendChild(interimSpan);
+                    }
+                    interimSpan.textContent = `... ${interimTranscript.trim()}`;
+                    dom.liveTranscriptFeed.scrollTop = dom.liveTranscriptFeed.scrollHeight;
+                }
+            };
+
+            recognition.onerror = (e) => {
+                if (e.error === 'network') {
+                    dom.speechStatusBadge.textContent = 'OFFLINE (ENDOST LJUD)';
+                }
+            };
+
+            recognition.onend = () => {
+                if (state.isRecording && navigator.onLine) {
+                    try {
+                        recognition.start();
+                    } catch (err) {}
+                }
+            };
+
+            try {
+                recognition.start();
+            } catch (err) {
+                dom.speechStatusBadge.textContent = 'TAL-TEXT PAUSAD';
+            }
+        }
+
+        function stopSpeechRecognition() {
+            if (recognition) {
+                try {
+                    recognition.stop();
+                } catch (err) {}
+                recognition = null;
+            }
+            dom.speechStatusBadge.textContent = 'SV-SE REDO';
+            dom.speechStatusBadge.className = 'font-mono-tech text-[10px] px-2 py-0.5 rounded bg-zinc-900 text-zinc-400 border border-zinc-700/70';
+        }
+
+        function addSessionEntry(type, text) {
+            const elapsedSec = state.isRecording ? (performance.now() - state.startTimeMs) / 1000 : 0;
+            const timeFormatted = formatElapsed(elapsedSec);
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('sv-SE');
+            const clockTime = now.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const loc = getCurrentLocationSummary();
+
+            const entry = {
+                timeSec: elapsedSec,
+                timeFormatted: timeFormatted,
+                dateStr: dateStr,
+                clockTime: clockTime,
+                locationLabel: loc.shortPlace,
+                coordsText: loc.coordsStr,
+                type: type,
+                text: text
+            };
+
+            state.currentEntries.push(entry);
+            renderLiveEntry(entry);
+        }
+
+        function renderLiveEntry(entry) {
+            if (dom.liveEmptyPlaceholder) {
+                dom.liveEmptyPlaceholder.remove();
+            }
+
+            const row = document.createElement('div');
+            let badgeHtml = '';
+            let borderClass = 'border-zinc-800 bg-zinc-900/70';
+
+            if (entry.type === 'speech') {
+                badgeHtml = `<span class="text-emerald-400 font-bold">[TAL/EVP]</span>`;
+                borderClass = 'border-emerald-800/50 bg-emerald-950/20';
+            } else if (entry.type === 'question') {
+                badgeHtml = `<span class="text-amber-300 font-bold">[FRÅGA]</span>`;
+                borderClass = 'border-amber-800/50 bg-amber-950/20';
+            } else if (entry.type === 'anomaly') {
+                badgeHtml = `<span class="text-amber-400 font-bold">[ANOMALI ⚡]</span>`;
+                borderClass = 'border-amber-600/60 bg-amber-950/30';
+            } else {
+                badgeHtml = `<span class="text-zinc-400 font-bold">[NOTERING]</span>`;
+            }
+
+            row.className = `p-2 rounded-lg border ${borderClass} flex flex-col gap-1`;
+            row.innerHTML = `
+                <div class="flex items-center justify-between font-mono-tech text-[10px] text-zinc-400">
+                    <span>${entry.timeFormatted} • kl. ${entry.clockTime}</span>
+                    <span class="text-emerald-400/90 truncate max-w-[55%]">📍 ${escapeHTML(entry.locationLabel)}</span>
+                </div>
+                <div class="text-xs text-zinc-100 leading-snug break-words">
+                    ${badgeHtml} <span>${escapeHTML(entry.text)}</span>
+                </div>
+            `;
+
+            if (interimSpan) {
+                dom.liveTranscriptFeed.insertBefore(row, interimSpan);
+            } else {
+                dom.liveTranscriptFeed.appendChild(row);
+            }
+            dom.liveTranscriptFeed.scrollTop = dom.liveTranscriptFeed.scrollHeight;
+        }
+
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Snabbmarkörer under inspelning
+        dom.btnMarkQuestion.addEventListener('click', () => {
+            if (!state.isRecording) return;
+            const customQ = dom.inputLiveNote.value.trim();
+            addSessionEntry('question', customQ || 'Fråga ställd till rummet');
+            if (customQ) dom.inputLiveNote.value = '';
+            showToast('Frågemarkör satt med plats & tid!');
+        });
+
+        dom.btnMarkAnomaly.addEventListener('click', () => {
+            if (!state.isRecording) return;
+            const customA = dom.inputLiveNote.value.trim();
+            addSessionEntry('anomaly', customA || 'Oförklarligt ljud / viskning uppfattad');
+            if (customA) dom.inputLiveNote.value = '';
+            showToast('EVP-anomali markerad med plats & tid!');
+        });
+
+        dom.btnAddLiveNote.addEventListener('click', () => {
+            const txt = dom.inputLiveNote.value.trim();
+            if (!txt) return;
+            if (state.isRecording) {
+                addSessionEntry('note', txt);
+                dom.inputLiveNote.value = '';
+            } else {
+                showToast('Starta en session först för att tids- och platsstämpla anteckningar.');
+            }
+        });
+
+        dom.inputLiveNote.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') dom.btnAddLiveNote.click();
+        });
+
+        // =====================================================================
+        // 8. REALTIDS-OSCILLOSKOP & FREKVENSSTAPLAR (SMARAGDGRÖN / BÄRNSTEN)
+        // =====================================================================
+        const canvasCtx = dom.audioCanvas.getContext('2d');
+        let spikeHideTimeout = null;
+
+        function resizeCanvas() {
+            const rect = dom.audioCanvas.getBoundingClientRect();
+            if (rect.width === 0) return;
+            const dpr = window.devicePixelRatio || 1;
+            dom.audioCanvas.width = rect.width * dpr;
+            dom.audioCanvas.height = rect.height * dpr;
+            canvasCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function renderVisualizer() {
+            const rect = dom.audioCanvas.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+
+            if (w > 0 && h > 0) {
+                canvasCtx.clearRect(0, 0, w, h);
+
+                // Bakgrundsrutnät
+                canvasCtx.strokeStyle = 'rgba(39, 39, 42, 0.55)';
+                canvasCtx.lineWidth = 1;
+                canvasCtx.beginPath();
+                canvasCtx.moveTo(0, h / 2);
+                canvasCtx.lineTo(w, h / 2);
+                canvasCtx.stroke();
+
+                if (state.isRecording && analyserNode) {
+                    const bufferLen = analyserNode.frequencyBinCount;
+                    const timeData = new Uint8Array(bufferLen);
+                    const freqData = new Uint8Array(bufferLen);
+                    analyserNode.getByteTimeDomainData(timeData);
+                    analyserNode.getByteFrequencyData(freqData);
+
+                    // Rita subtila smaragdgröna frekvensstaplar i bakgrunden
+                    const barCount = 48;
+                    const barStep = Math.floor((bufferLen * 0.6) / barCount);
+                    const barW = w / barCount;
+                    for (let i = 0; i < barCount; i++) {
+                        const val = freqData[i * barStep] / 255;
+                        const barH = val * (h * 0.85);
+                        canvasCtx.fillStyle = `rgba(16, 185, 129, ${0.08 + val * 0.22})`;
+                        canvasCtx.fillRect(i * barW + 1, h - barH, Math.max(1, barW - 2), barH);
+                    }
+
+                    // Beräkna RMS & dB
+                    let sumSquares = 0;
+                    for (let i = 0; i < bufferLen; i++) {
+                        const norm = (timeData[i] - 128) / 128;
+                        sumSquares += norm * norm;
+                    }
+                    const rms = Math.sqrt(sumSquares / bufferLen);
+                    const db = rms > 0.0001 ? 20 * Math.log10(rms) : -80;
+
+                    if (db > state.peakDb) {
+                        state.peakDb = db;
+                        dom.dispPeakDb.textContent = `${Math.round(db)} dB`;
+                    }
+
+                    // Visa varning vid plötslig hög ljudspik (> -14 dB)
+                    if (db > -14) {
+                        dom.anomalyAlert.classList.remove('hidden');
+                        clearTimeout(spikeHideTimeout);
+                        spikeHideTimeout = setTimeout(() => {
+                            dom.anomalyAlert.classList.add('hidden');
+                        }, 1200);
+                    }
+
+                    // Rita vågform i smaragdgrönt (eller bärnsten vid stark topp)
+                    canvasCtx.lineWidth = 2;
+                    canvasCtx.strokeStyle = db > -14 ? '#fbbf24' : '#10b981';
+                    canvasCtx.shadowBlur = 10;
+                    canvasCtx.shadowColor = db > -14 ? 'rgba(251, 191, 36, 0.65)' : 'rgba(16, 185, 129, 0.55)';
+
+                    canvasCtx.beginPath();
+                    const sliceW = w / bufferLen;
+                    let x = 0;
+                    for (let i = 0; i < bufferLen; i++) {
+                        const v = timeData[i] / 128.0;
+                        const y = (v * h) / 2;
+                        if (i === 0) canvasCtx.moveTo(x, y);
+                        else canvasCtx.lineTo(x, y);
+                        x += sliceW;
+                    }
+                    canvasCtx.lineTo(w, h / 2);
+                    canvasCtx.stroke();
+                    canvasCtx.shadowBlur = 0;
+                } else {
+                    // Viloläge
+                    canvasCtx.strokeStyle = 'rgba(16, 185, 129, 0.28)';
+                    canvasCtx.lineWidth = 1.5;
+                    canvasCtx.beginPath();
+                    canvasCtx.moveTo(0, h / 2);
+                    canvasCtx.lineTo(w, h / 2);
+                    canvasCtx.stroke();
+                }
+            }
+            requestAnimationFrame(renderVisualizer);
+        }
+
+        // =====================================================================
+        // 9. NAVIGERING MELLAN INSPELNING & HISTORIK + FORENSISK SPELARE
+        // =====================================================================
+        dom.tabRecord.addEventListener('click', () => {
+            dom.viewRecord.classList.remove('hidden');
+            dom.viewHistory.classList.add('hidden');
+            dom.viewHistory.classList.remove('flex');
+
+            dom.tabRecord.className = 'py-2.5 px-3 rounded-xl font-display font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-2 bg-amber-500/20 text-amber-300 border border-amber-400/45 shadow-sm transition-all';
+            dom.tabHistory.className = 'py-2.5 px-3 rounded-xl font-display font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-2 text-zinc-400 hover:text-zinc-200 border border-transparent transition-all';
+            resizeCanvas();
+        });
+
+        dom.tabHistory.addEventListener('click', async () => {
+            dom.viewRecord.classList.add('hidden');
+            dom.viewHistory.classList.remove('hidden');
+            dom.viewHistory.classList.add('flex');
+
+            dom.tabHistory.className = 'py-2.5 px-3 rounded-xl font-display font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-2 bg-amber-500/20 text-amber-300 border border-amber-400/45 shadow-sm transition-all';
+            dom.tabRecord.className = 'py-2.5 px-3 rounded-xl font-display font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-2 text-zinc-400 hover:text-zinc-200 border border-transparent transition-all';
+            await refreshHistoryList();
+        });
+
+        // Forensisk Ljudspelare med Web Audio Boost
+        const playerAudio = new Audio();
+        let playbackAudioCtx = null;
+        let playbackSource = null;
+        let playbackGainNode = null;
+        let currentAudioUrl = null;
+
+        function ensurePlaybackAudioChain() {
+            if (playbackAudioCtx) return;
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            playbackAudioCtx = new AudioContextClass();
+            playbackSource = playbackAudioCtx.createMediaElementSource(playerAudio);
+            playbackGainNode = playbackAudioCtx.createGain();
+            playbackGainNode.gain.value = state.playbackBoostLevels[state.playbackBoostIdx];
+            playbackSource.connect(playbackGainNode);
+            playbackGainNode.connect(playbackAudioCtx.destination);
+        }
+
+        function openForensicPlayer(session) {
+            state.activeSession = session;
+            if (currentAudioUrl) {
+                URL.revokeObjectURL(currentAudioUrl);
+            }
+            currentAudioUrl = URL.createObjectURL(session.audioBlob);
+            playerAudio.src = currentAudioUrl;
+            playerAudio.playbackRate = state.playbackSpeeds[state.playbackSpeedIdx];
+
+            const weekdayText = session.weekday ? `${session.weekday} ` : '';
+            dom.playerSessionDate.textContent = `${weekdayText}${session.dateStr} kl. ${session.timeStr}`;
+            dom.playerSessionTitle.textContent = `${session.title} • Längd ${formatElapsed(session.durationSec)}`;
+            dom.playerTotalTime.textContent = formatElapsed(session.durationSec);
+            dom.playerCurrentTime.textContent = '00:00.0';
+            dom.playerSeekBar.value = 0;
+
+            // Visa fullständig platsinformation och kartlänk
+            dom.playerLocationName.textContent = `📍 ${session.locationName || 'Okänd plats'}`;
+            dom.playerLocationCoords.textContent = session.coordsStr
+                ? `${session.coordsStr}${session.accuracy ? ` (±${Math.round(session.accuracy)}m)` : ''}`
+                : 'Inga GPS-koordinater registrerade';
+
+            if (session.mapsUrl) {
+                dom.btnOpenMapLink.href = session.mapsUrl;
+                dom.btnOpenMapLink.classList.remove('hidden');
+            } else {
+                dom.btnOpenMapLink.classList.add('hidden');
+            }
+
+            // Rendera klickbara transkriberingar och markörer med plats & tid
+            if (!session.entries || session.entries.length === 0) {
+                dom.playerTranscriptList.innerHTML = `<div class="text-center text-zinc-500 py-4 font-mono-tech text-[11px]">Ingen transkriberad text eller markörer i denna session.</div>`;
+            } else {
+                dom.playerTranscriptList.innerHTML = session.entries.map((entry) => {
+                    let tagColor = 'text-emerald-400';
+                    let tagLabel = 'TAL';
+                    if (entry.type === 'question') { tagColor = 'text-amber-300'; tagLabel = 'FRÅGA'; }
+                    else if (entry.type === 'anomaly') { tagColor = 'text-amber-400'; tagLabel = 'ANOMALI'; }
+                    else if (entry.type === 'note') { tagColor = 'text-zinc-400'; tagLabel = 'NOTIS'; }
+
+                    const entryLoc = entry.locationLabel ? ` • 📍 ${escapeHTML(entry.locationLabel)}` : '';
+                    const entryClock = entry.clockTime ? ` (kl. ${entry.clockTime})` : '';
+
+                    return `
+                        <button type="button" onclick="seekPlayerTo(${entry.timeSec})" class="w-full text-left p-2 rounded-lg bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 flex flex-col gap-1 transition-colors">
+                            <div class="flex items-center justify-between w-full font-mono-tech text-[10px]">
+                                <span class="text-amber-300 bg-amber-950/70 px-1.5 py-0.5 rounded">${entry.timeFormatted}${entryClock}</span>
+                                <span class="text-emerald-400/90 truncate max-w-[55%]">${entryLoc}</span>
+                            </div>
+                            <div class="text-xs text-zinc-200 leading-snug">
+                                <span class="font-mono-tech text-[10px] font-bold ${tagColor}">[${tagLabel}]</span>
+                                <span>${escapeHTML(entry.text)}</span>
+                            </div>
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            dom.forensicPlayerCard.classList.remove('hidden');
+            dom.forensicPlayerCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        window.seekPlayerTo = function(sec) {
+            if (!state.activeSession) return;
+            ensurePlaybackAudioChain();
+            if (playbackAudioCtx.state === 'suspended') playbackAudioCtx.resume();
+            playerAudio.currentTime = Math.max(0, sec - 0.5);
+            playerAudio.play();
+        };
+
+        dom.btnPlayPause.addEventListener('click', () => {
+            if (!state.activeSession) return;
+            ensurePlaybackAudioChain();
+            if (playbackAudioCtx.state === 'suspended') playbackAudioCtx.resume();
+
+            if (playerAudio.paused) {
+                playerAudio.play();
+            } else {
+                playerAudio.pause();
+            }
+        });
+
+        playerAudio.addEventListener('play', () => {
+            dom.playPauseIcon.textContent = '⏸';
+            dom.playPauseText.textContent = 'PAUSA';
+        });
+
+        playerAudio.addEventListener('pause', () => {
+            dom.playPauseIcon.textContent = '▶';
+            dom.playPauseText.textContent = 'SPELA UPP';
+        });
+
+        playerAudio.addEventListener('timeupdate', () => {
+            const dur = isFinite(playerAudio.duration) ? playerAudio.duration : (state.activeSession ? state.activeSession.durationSec : 1);
+            dom.playerCurrentTime.textContent = formatElapsed(playerAudio.currentTime);
+            if (dur > 0) {
+                dom.playerSeekBar.value = (playerAudio.currentTime / dur) * 100;
+            }
+        });
+
+        dom.playerSeekBar.addEventListener('input', (e) => {
+            const dur = isFinite(playerAudio.duration) ? playerAudio.duration : (state.activeSession ? state.activeSession.durationSec : 0);
+            if (dur > 0) {
+                playerAudio.currentTime = (parseFloat(e.target.value) / 100) * dur;
+            }
+        });
+
+        // Hastighetsväxling (0.5x, 0.75x, 1.0x, 1.25x)
+        dom.btnPlaybackSpeed.addEventListener('click', () => {
+            state.playbackSpeedIdx = (state.playbackSpeedIdx + 1) % state.playbackSpeeds.length;
+            const speed = state.playbackSpeeds[state.playbackSpeedIdx];
+            playerAudio.playbackRate = speed;
+            dom.btnPlaybackSpeed.textContent = `${speed.toFixed(speed === 0.75 || speed === 1.25 ? 2 : 1)}x`;
+            showToast(`Uppspelningshastighet: ${dom.btnPlaybackSpeed.textContent}`);
+        });
+
+        // Uppspelningsförstärkning (Boost)
+        dom.btnPlaybackBoost.addEventListener('click', () => {
+            state.playbackBoostIdx = (state.playbackBoostIdx + 1) % state.playbackBoostLevels.length;
+            const boost = state.playbackBoostLevels[state.playbackBoostIdx];
+            dom.btnPlaybackBoost.textContent = `BOOST ${boost}x`;
+            if (playbackGainNode && playbackAudioCtx) {
+                playbackGainNode.gain.setTargetAtTime(boost, playbackAudioCtx.currentTime, 0.02);
+            }
+            showToast(`Ljudförstärkning vid uppspelning: ${boost}x`);
+        });
+
+        dom.btnClosePlayer.addEventListener('click', () => {
+            playerAudio.pause();
+            dom.forensicPlayerCard.classList.add('hidden');
+            state.activeSession = null;
+        });
+
+        // Ladda ner ljudfil med Datum & Plats i filnamnet
+        dom.btnDownloadAudio.addEventListener('click', () => {
+            if (!state.activeSession) return;
+            const s = state.activeSession;
+            const ext = s.mimeType.includes('mp4') ? 'm4a' : 'webm';
+            const placeSlug = sanitizeFilenamePart(s.shortPlace || s.locationName);
+            const url = URL.createObjectURL(s.audioBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Kronans-EVP_${s.dateStr}_${placeSlug}_${s.timeStr.replace(':', '-')}.${ext}`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+
+        // Ladda ner textrapport (.txt) med fullständig Datum-, Plats- och GPS-metadata
+        dom.btnDownloadTxt.addEventListener('click', () => {
+            if (!state.activeSession) return;
+            const s = state.activeSession;
+            const placeSlug = sanitizeFilenamePart(s.shortPlace || s.locationName);
+
+            let report = `KRONANS-EVP // AKUSTISK FÄLTRAPPORT\n`;
+            report += `====================================================\n`;
+            report += `DATUM:       ${s.weekday ? s.weekday + ' ' : ''}${s.dateStr}\n`;
+            report += `TID:         ${s.startTimeFull || s.timeStr}${s.endTimeFull ? ' - ' + s.endTimeFull : ''}\n`;
+            report += `PLATS:       ${s.locationName || 'Okänd plats'}\n`;
+            report += `GPS-POS:     ${s.coordsStr || 'Ej tillgänglig'}${s.accuracy ? ` (±${Math.round(s.accuracy)}m)` : ''}\n`;
+            if (s.mapsUrl) {
+                report += `KARTLÄNK:    ${s.mapsUrl}\n`;
+            }
+            report += `LÄNGD:       ${formatElapsed(s.durationSec)} | Högsta topp: ${s.peakDb} dB\n`;
+            report += `====================================================\n\n`;
+
+            if (!s.entries || s.entries.length === 0) {
+                report += `(Inga transkriberade rader eller markörer sparade)\n`;
+            } else {
+                s.entries.forEach(e => {
+                    const eDate = e.dateStr || s.dateStr;
+                    const eClock = e.clockTime ? ` kl. ${e.clockTime}` : '';
+                    const eLoc = e.locationLabel ? ` | Plats: ${e.locationLabel}` : '';
+                    report += `[${e.timeFormatted} | ${eDate}${eClock}${eLoc}] (${e.type.toUpperCase()}) ${e.text}\n`;
+                });
+            }
+
+            const blob = new Blob([report], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Kronans-EVP_${s.dateStr}_${placeSlug}_${s.timeStr.replace(':', '-')}.txt`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+
+        // =====================================================================
+        // 10. RENDERA HISTORIKLISTA GRUPPERAD PER DATUM & PLATS
+        // =====================================================================
+        function populateLocationFilterDropdown(allSessions) {
+            const currentVal = dom.filterLocationSelect.value;
+            const uniquePlaces = Array.from(
+                new Set(allSessions.map(s => s.shortPlace || s.locationName).filter(Boolean))
+            );
+
+            dom.filterLocationSelect.innerHTML = `<option value="">Alla platser (${uniquePlaces.length})</option>` +
+                uniquePlaces.map(place => `<option value="${escapeHTML(place)}">${escapeHTML(place)}</option>`).join('');
+
+            if (uniquePlaces.includes(currentVal)) {
+                dom.filterLocationSelect.value = currentVal;
+            }
+        }
+
+        async function refreshHistoryList() {
+            const allSessions = await getAllSessionsFromDB();
+            dom.historyCountBadge.textContent = allSessions.length;
+            populateLocationFilterDropdown(allSessions);
+
+            const selectedDate = dom.filterDate.value;
+            const selectedPlace = dom.filterLocationSelect.value;
+            const searchQuery = dom.filterSearch.value.trim().toLowerCase();
+
+            const filtered = allSessions.filter(s => {
+                if (selectedDate && s.dateStr !== selectedDate) return false;
+                if (selectedPlace && (s.shortPlace || s.locationName) !== selectedPlace) return false;
+                if (searchQuery) {
+                    const inTitle = (s.title || '').toLowerCase().includes(searchQuery);
+                    const inLoc = (s.locationName || '').toLowerCase().includes(searchQuery);
+                    const inCoords = (s.coordsStr || '').toLowerCase().includes(searchQuery);
+                    const inEntries = (s.entries || []).some(e =>
+                        e.text.toLowerCase().includes(searchQuery) ||
+                        (e.locationLabel || '').toLowerCase().includes(searchQuery)
+                    );
+                    if (!inTitle && !inLoc && !inCoords && !inEntries) return false;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                dom.historySessionsList.innerHTML = `
+                    <div class="tactical-panel rounded-2xl p-6 text-center font-mono-tech text-xs text-zinc-500">
+                        Inga inspelade sessioner hittades för valt datum eller platsfilter.
+                    </div>
+                `;
+                return;
+            }
+
+            // Gruppera efter datum (dateStr)
+            const grouped = {};
+            filtered.forEach(s => {
+                if (!grouped[s.dateStr]) grouped[s.dateStr] = [];
+                grouped[s.dateStr].push(s);
+            });
+
+            dom.historySessionsList.innerHTML = Object.keys(grouped).map(dateKey => {
+                const firstItem = grouped[dateKey][0];
+                const weekdayLabel = firstItem.weekday ? ` (${firstItem.weekday})` : '';
+
+                const itemsHtml = grouped[dateKey].map(s => {
+                    const previewText = (s.entries && s.entries.length > 0)
+                        ? s.entries.slice(0, 2).map(e => `"${escapeHTML(e.text)}"`).join(' • ')
+                        : 'Endast rå ljudinspelning';
+
+                    const placeBadge = s.locationName || 'Okänd plats';
+                    const coordsSub = s.coordsStr ? ` • ${s.coordsStr}` : '';
+
+                    return `
+                        <div class="bg-black/80 border border-zinc-800/90 rounded-xl p-3 flex items-center justify-between gap-2">
+                            <div class="min-w-0 flex-1 cursor-pointer" onclick="handleOpenSession(${s.id})">
+                                <div class="flex flex-wrap items-center gap-1.5 font-mono-tech text-xs">
+                                    <span class="text-amber-400 font-bold">kl. ${s.timeStr}</span>
+                                    <span class="text-zinc-600">•</span>
+                                    <span class="text-zinc-300">${formatElapsed(s.durationSec)}</span>
+                                    <span class="text-zinc-600">•</span>
+                                    <span class="text-zinc-400 text-[10px]">Peak ${s.peakDb} dB</span>
+                                </div>
+                                <div class="font-mono-tech text-[11px] text-emerald-400 truncate mt-1">
+                                    📍 ${escapeHTML(placeBadge)}<span class="text-zinc-500 text-[10px]">${escapeHTML(coordsSub)}</span>
+                                </div>
+                                <p class="text-xs text-zinc-400 truncate mt-1">${previewText}</p>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="handleOpenSession(${s.id})" class="tac-btn tac-btn-emerald rounded-lg px-2.5 py-2 font-mono-tech text-[11px] font-bold">
+                                    LYSSNA
+                                </button>
+                                <button type="button" onclick="handleDeleteSession(${s.id}, this)" class="tac-btn rounded-lg px-2 py-2 font-mono-tech text-[11px] text-zinc-400 hover:text-red-400" title="Radera session">
+                                    ✕
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="tactical-panel rounded-2xl p-3.5 space-y-2">
+                        <div class="flex items-center justify-between border-b border-zinc-800/90 pb-1.5">
+                            <span class="font-mono-tech text-xs font-bold text-amber-400">📅 ${dateKey}${weekdayLabel}</span>
+                            <span class="font-mono-tech text-[10px] text-zinc-500">${grouped[dateKey].length} pass</span>
+                        </div>
+                        <div class="space-y-2">
+                            ${itemsHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.handleOpenSession = async function(id) {
+            const all = await getAllSessionsFromDB();
+            const found = all.find(s => s.id === id);
+            if (found) openForensicPlayer(found);
+        };
+
+        window.handleDeleteSession = async function(id, btnEl) {
+            if (btnEl.dataset.confirm === 'true') {
+                await deleteSessionFromDB(id);
+                if (state.activeSession && state.activeSession.id === id) {
+                    dom.btnClosePlayer.click();
+                }
+                await refreshHistoryList();
+                showToast('Session raderad.');
+            } else {
+                btnEl.dataset.confirm = 'true';
+                btnEl.textContent = 'RADERA?';
+                btnEl.classList.add('text-red-400', 'border-red-500/60');
+                setTimeout(() => {
+                    if (btnEl) {
+                        btnEl.dataset.confirm = 'false';
+                        btnEl.textContent = '✕';
+                        btnEl.classList.remove('text-red-400', 'border-red-500/60');
+                    }
+                }, 3000);
+            }
+        };
+
+        dom.filterDate.addEventListener('change', refreshHistoryList);
+        dom.filterLocationSelect.addEventListener('change', refreshHistoryList);
+        dom.filterSearch.addEventListener('input', refreshHistoryList);
+        dom.btnShowAllFilters.addEventListener('click', () => {
+            dom.filterDate.value = '';
+            dom.filterLocationSelect.value = '';
+            dom.filterSearch.value = '';
+            refreshHistoryList();
+        });
+
+        // =====================================================================
+        // 11. INITIALISERING VID SIDLADDNING
+        // =====================================================================
+        window.onload = async function() {
+            resizeCanvas();
+            renderVisualizer();
+            loadCachedLocation();
+            requestGpsUpdate(true);
+            await refreshHistoryList();
+        };
+    </script>
+</body>
+</html>
